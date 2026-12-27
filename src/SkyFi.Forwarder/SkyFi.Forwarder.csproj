@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>skyfi-forwarder</AssemblyName>
+    <RootNamespace>SkyFi.Forwarder</RootNamespace>
+    <Description>Makes a Sky-Watcher mount on a serial cable reachable over the network, as a SynScan WiFi adapter (SkyFi) does.</Description>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Not UseSystemResourceKeys: it saves a few KB and turns every system error message this program
+         prints into its resource key ("IO_FileNotFound_FileName"). -->
+    <!-- A release is the executable alone, not the references' XML docs. -->
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkyFi.Forwarder.Tests" />
+    <InternalsVisibleTo Include="SkyFi.Forwarder.EndToEnd" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalSerialLib)' == 'true'">
+    <ProjectReference Include="..\..\..\Serial.Lib\src\Serial.Lib\Serial.Lib.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseLocalSerialLib)' != 'true'">
+    <PackageReference Include="SharpAstro.Serial" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,138 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  # Patch component is github.run_number. MAJOR.MINOR lives in the repo-root Directory.Build.props
+  # (VersionMajorMinor) and each job reads it back, so it cannot drift from what the binary declares.
+  VERSION_REV: ${{ github.run_attempt }}
+  VERSION_HASH: +${{ github.sha }}
+  BUILD_CONF: Release
+  # The version step CAPTURES a dotnet invocation's stdout, so the SDK's first-run banner must not
+  # be able to land in it.
+  DOTNET_NOLOGO: 1
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    uses: SharpAstro/.github/.github/workflows/check-pins.yml@main
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows as well: its UDP sockets report a client that has gone as an error of the next receive.
+        os: [ ubuntu-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+    - name: Restore dependencies
+      run: dotnet restore
+    - name: Build
+      run: dotnet build -c Release --no-restore -p:ContinuousIntegrationBuild=true
+    - name: Test
+      run: dotnet test --project src/SkyFi.Forwarder.Tests -c Release --no-build
+    # Explicit tests, so named here: TianWen's Skywatcher driver as the client, over real UDP.
+    - name: End-to-end tests
+      run: dotnet run --project src/SkyFi.Forwarder.EndToEnd -c Release --no-build -- -explicit only
+
+  publish:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: windows-latest
+            rid: win-arm64
+          # The oldest Ubuntu there is a runner for, on purpose: a native binary needs at least the glibc it was linked
+          # against, and Raspberry Pi OS is older than ubuntu-latest.
+          - os: ubuntu-22.04
+            rid: linux-x64
+          - os: ubuntu-22.04-arm
+            rid: linux-arm64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+    - name: Resolve version prefix
+      run: |
+        MM="$(dotnet msbuild Directory.Build.props -getProperty:VersionMajorMinor -nologo)"
+        case "$MM" in
+          [0-9]*.[0-9]*) ;;
+          *) echo "::error::VersionMajorMinor did not resolve from Directory.Build.props (got '$MM')"; exit 1 ;;
+        esac
+        echo "VERSION_PREFIX=${MM}.${{ github.run_number }}" >> "$GITHUB_ENV"
+    - name: Publish (native AOT)
+      run: dotnet publish src/SkyFi.Forwarder -c $BUILD_CONF -r ${{ matrix.rid }} -o publish -p:Version=${VERSION_PREFIX}${VERSION_REV}${VERSION_HASH} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true
+    - name: Smoke test (the binary forwards, on a pseudo-terminal)
+      if: runner.os == 'Linux'
+      run: python3 tests/smoke.py publish/skyfi-forwarder
+    - name: Smoke test (the binary starts)
+      # win-arm64 is cross-compiled: its runner cannot start it.
+      if: matrix.rid == 'win-x64' || matrix.rid == 'osx-arm64'
+      run: publish/skyfi-forwarder --version
+    - name: Archive
+      run: |
+        cd publish
+        rm -rf *.pdb *.dbg *.dSYM
+        cp ../README.md .
+        if [[ "${{ matrix.rid }}" == win-* ]]; then
+          7z a "../skyfi-forwarder-${VERSION_PREFIX}-${{ matrix.rid }}.zip" .
+        else
+          tar -czf "../skyfi-forwarder-${VERSION_PREFIX}-${{ matrix.rid }}.tar.gz" .
+        fi
+    - uses: actions/upload-artifact@v7
+      with:
+        name: skyfi-forwarder-${{ matrix.rid }}
+        path: skyfi-forwarder-*
+        retention-days: 5
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+    - name: Resolve version prefix
+      run: |
+        MM="$(dotnet msbuild Directory.Build.props -getProperty:VersionMajorMinor -nologo)"
+        case "$MM" in
+          [0-9]*.[0-9]*) ;;
+          *) echo "::error::VersionMajorMinor did not resolve from Directory.Build.props (got '$MM')"; exit 1 ;;
+        esac
+        echo "VERSION_PREFIX=${MM}.${{ github.run_number }}" >> "$GITHUB_ENV"
+    - uses: actions/download-artifact@v8
+      with:
+        # Only the archives, whatever else a later job uploads.
+        pattern: skyfi-forwarder-*
+        path: dist
+        merge-multiple: true
+    - name: Create GitHub release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release create "v${VERSION_PREFIX}" dist/* --target "${{ github.sha }}" --title "v${VERSION_PREFIX}" --generate-notes

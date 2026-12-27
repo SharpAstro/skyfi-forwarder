@@ -1,0 +1,2 @@
+# Everything is LF, whatever core.autocrlf says.
+* text=auto eol=lf
