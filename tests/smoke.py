@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs a published skyfi-forwarder on a serial port that is a pseudo-terminal, plays the mount at its other end, and
-asks for the firmware over UDP. What the unit tests cannot see: the native binary, the operating system's serial driver
-and sockets, and SIGTERM.
+asks for the firmware over UDP. Then the cable is pulled, and is back under another device name. What the unit tests
+cannot see: the native binary, the operating system's serial driver and sockets, and SIGTERM.
 
     python3 tests/smoke.py <path to skyfi-forwarder>
 
@@ -14,6 +14,7 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import tty
 
@@ -22,21 +23,34 @@ ANSWERS = {b":e1\r": b"=042723\r", b":f1\r": b"=101\r"}
 
 
 def main(program: str) -> int:
-    mount, port = os.openpty()
-    tty.setraw(port)
+    with tempfile.TemporaryDirectory() as folder:
+        return run(program, os.path.join(folder, "by-id"))
+
+
+def run(program: str, name: str) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
         probe.bind(("127.0.0.1", 0))
         address = probe.getsockname()
 
+    mount, port = plug_in(name)
     # The port is named and the rate is not, so the forwarder has to ask for the mount first.
-    forwarder = subprocess.Popen([program, os.ttyname(port), "--listen", f"{address[0]}:{address[1]}", "--verbose"])
+    forwarder = subprocess.Popen([program, name, "--listen", f"{address[0]}:{address[1]}", "--verbose"])
     client = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        for command, answer in ANSWERS.items():
-            reply = ask(client, address, mount, forwarder, command)
-            if reply != answer:
-                print(f"FAILED: {command!r} was answered {reply!r}, not {answer!r}")
-                return 1
+        for is_back in (False, True):
+            if is_back:
+                before = os.ttyname(port)
+                os.close(mount)
+                os.close(port)
+                mount, port = plug_in(name)
+                if os.ttyname(port) == before:
+                    print("FAILED: no premise, the adapter is back under its old device name")
+                    return 1
+            for command, answer in ANSWERS.items():
+                reply = ask(client, address, mount, forwarder, command)
+                if reply != answer:
+                    print(f"FAILED{' after the cable was pulled' if is_back else ''}: {command!r} was answered {reply!r}, not {answer!r}")
+                    return 1
     finally:
         client.close()
         forwarder.send_signal(signal.SIGTERM)
@@ -50,6 +64,16 @@ def main(program: str) -> int:
         return 1
     print("passed")
     return 0
+
+
+def plug_in(name: str):
+    """A new device with a link to it, as udev keeps in /dev/serial/by-id. While a program has the old device open, the new one gets another number, as a USB adapter does."""
+    mount, port = os.openpty()
+    tty.setraw(port)
+    if os.path.lexists(name):
+        os.unlink(name)
+    os.symlink(os.ttyname(port), name)
+    return mount, port
 
 
 def ask(client, address, mount, forwarder, command):
