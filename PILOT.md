@@ -15,11 +15,22 @@ A further flight on the same issue takes a letter, a to e (`SKY2a`).
 - A plane is a git worktree at `<repo>/.claude/worktrees/<code>` on `flight/<code>`. Work and commit only there. Do not
   push, open a PR or merge; the controller lands the flight. Leave nothing uncommitted, and put scratch output
   outside the plane.
-- **Never start the program on a real serial port.** Without a port name it opens every one on the machine, the owner's
-  other devices among them, and opening one resets some boards. Nothing a leg runs needs that: the tests have their
-  serial ports in memory, and the smoke test uses a pseudo-terminal.
-- **A plane has no mount.** What a change does on a real one is not known until the owner has tried it: the leg's report
-  says so in those words, and never says that it "works" there.
+- **A real serial port only where the flight's instructions name it, and then only that one.** Where they say that the
+  device on port X should or may be used, a leg may open X, and always gives its name: `skyfi-forwarder X`. Without one
+  the program opens every port on the machine, the owner's other devices among them, and opening one resets some boards.
+  Where the instructions name no port, a leg opens none. The tests need none: they have their serial ports in memory, and
+  the smoke test uses a pseudo-terminal.
+- **And only when all three of these hold.** A leg makes sure of them each time, the first two before it opens the port.
+  Where one does not hold, or it cannot tell, it leaves the device alone and says so in its report.
+  1. It is daytime: after sunrise and before sunset where the device stands.
+  2. No released TianWen runs on the machine, since the device may be in real use then: no process `tianwen` or
+     `tianwen-*` whose file is anywhere but in the `bin` folder of a checkout.
+  3. The device answers and is at home. A leg finds that out before anything else, with questions alone, which move
+     nothing. A SkyWatcher mount answers `:e1`; both axes stand (`:f1` and `:f2`: the second digit is even); and both are
+     at home (`:j1` and `:j2`: 0x800000, sent as `=000080`, within 10 arcseconds, some 70 steps of an EQ6). A mount that
+     was just switched on says that it is at home however it stands, so putting it there is the owner's part.
+- **What a change does on a real mount is not known until it was tried on one.** The leg's report says whether it was, on
+  which port and with which device, and never says that a change "works" on a mount it was not tried on.
 - `SharpAstro.Serial` comes from nuget.org in a plane, as in CI, since the sibling clone is not beside a worktree. A
   change that `Serial.Lib` or `tianwen` must make is its own flight in that repo:
   `pilot follow-up <owner/name> --title ...`, never `gh issue create`.
