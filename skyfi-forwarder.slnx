@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/SkyFi.Forwarder/SkyFi.Forwarder.csproj" />
+  <Project Path="src/SkyFi.Forwarder.Tests/SkyFi.Forwarder.Tests.csproj" />
+  <Project Path="src/SkyFi.Forwarder.EndToEnd/SkyFi.Forwarder.EndToEnd.csproj" />
+</Solution>

@@ -1,6 +1,89 @@
 SkyFi forwarder
 ===============
 
-[![CI/CD](https://github.com/sebgod/skyfi-forwarder/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/sebgod/skyfi-forwarder/actions/workflows/ci-cd.yml)
+[![CI/CD](https://github.com/SharpAstro/skyfi-forwarder/actions/workflows/dotnet.yml/badge.svg)](https://github.com/SharpAstro/skyfi-forwarder/actions/workflows/dotnet.yml)
 
-Forwards SkyWatcher SkyFi protocol traffic arriving on UDP port 11880 to a specified serial interface 
+Makes a Sky-Watcher mount on a serial cable reachable over the network, as a SynScan WiFi adapter (SkyFi) does. It takes
+the commands that arrive on UDP port 11880, hands them to the mount one at a time, and sends each reply to whoever asked.
+It is one small native program with no runtime to install, made to be left running on a Raspberry Pi at the mount.
+
+It works with whatever talks to a SynScan WiFi adapter: the SynScan app, EQMOD and INDI over UDP, or
+[TianWen](https://github.com/SharpAstro/tianwen). Give the client the address of the computer this runs on.
+
+## Use
+
+Take the archive for your computer from the [releases](https://github.com/SharpAstro/skyfi-forwarder/releases), unpack it,
+keep its files together, and run:
+
+```
+skyfi-forwarder                          # look for the mount on every serial port
+skyfi-forwarder /dev/ttyUSB0             # on this port, at 9600 or 115200 baud, whichever it answers at
+skyfi-forwarder COM3 9600                # exactly so, without asking the mount anything first
+```
+
+| Option | |
+|---|---|
+| `--listen address[:port]` | Listen on one address only. The default is every address, port 11880. On Linux and macOS a client can then no longer find the mount by itself and needs the address. |
+| `--timeout ms` | How long the mount may take to answer a command, 400 by default. Keep it shorter than your program waits before it sends a command again. |
+| `-v`, `--verbose` | Show every command and reply. |
+
+What you leave out is found by asking for the mount's firmware version (`:e1`), which moves nothing. Looking on every port
+opens the ports of other devices too, and opening one resets some boards, so **name the port when there is more on this
+computer than the mount**. On Linux, `/dev/serial/by-id/...` keeps naming the same adapter whatever is plugged in when.
+Give the rate as well for a controller that restarts when its port is opened (an Arduino-based one, say): it is not ready
+to be asked.
+
+On Linux the user has to be allowed to open the port, which usually means the group `dialout`.
+
+**Whoever can reach the port can move the telescope.** The protocol has no password, here as in the original adapter. Use it
+on a network you trust, or limit it with `--listen` or a firewall.
+
+### As a service
+
+`/etc/systemd/system/skyfi-forwarder.service`, with the archive unpacked in `/opt/skyfi-forwarder`:
+
+```ini
+[Unit]
+Description=SkyFi forwarder
+After=network.target
+
+[Service]
+ExecStart=/opt/skyfi-forwarder/skyfi-forwarder /dev/ttyUSB0
+DynamicUser=yes
+SupplementaryGroups=dialout
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## When something goes wrong
+
+| | |
+|---|---|
+| The mount is off, or its cable is out | It keeps trying, and goes on when the mount is there, under another port name too if none was given. |
+| The mount does not answer | The client gets nothing, as from the adapter, and the next command is sent. A late reply that is there by then is dropped, not taken for that command's. After ten silent commands in a row the port is opened again. |
+| A client repeats its last command, which is still under way | It is sent and answered once. |
+| A command waited for more than 2 seconds | It is dropped: a mount must not start to move because its cable was put back. |
+| Another mount is found in place of the one that was lost | It is refused until the forwarder is started again (when no port was named). |
+| Something else arrives on the port | It never reaches the mount. The one thing answered here is the SynScan app's question for the WiFi adapter's mode. |
+| The port is taken, or the network fails for good | The program ends with exit code 1, for a service manager to start again. |
+
+## Build and test
+
+```bash
+dotnet build
+dotnet test --project src/SkyFi.Forwarder.Tests                       # in memory, milliseconds
+dotnet run --project src/SkyFi.Forwarder.EndToEnd -- -explicit only   # TianWen's Skywatcher driver, over UDP, to its simulated mount
+dotnet publish src/SkyFi.Forwarder -c Release -r linux-arm64          # the native program; needs that platform's linker
+python3 tests/smoke.py <the published program>                        # Linux: the program on a pseudo-terminal
+```
+
+With the [Serial.Lib](https://github.com/SharpAstro/Serial.Lib) clone beside this one the build uses its source; add
+`-c Release -p:UseLocalSerialLib=false` to build against the package, as CI does.
+
+The program knows only where a frame of the protocol starts and ends
+([Sky-Watcher's description](https://inter-static.skywatcher.com/downloads/skywatcher_motor_controller_command_set.pdf)).
+What the frames mean is between the client and the mount. TianWen.Lib, which does know, is used by the end-to-end tests
+only: linked into the program it would make a download of a few megabytes one of 50.
