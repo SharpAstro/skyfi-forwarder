@@ -69,9 +69,7 @@ internal sealed class MountConnector(ForwarderOptions options, ISerialPortSource
                 }
                 catch (SerialException ex)
                 {
-                    problems.Add(ex is SerialPortBusyException && OperatingSystem.IsLinux()
-                        ? $"{ex.Message} Or this user may not open it (is it in the group dialout?)."
-                        : ex.Message);
+                    problems.Add(ex.Message);
                     break; // It will not open at another rate either.
                 }
 
@@ -129,7 +127,7 @@ internal sealed class MountConnector(ForwarderOptions options, ISerialPortSource
                 }
 
                 // With two mounts on this computer, a client must not find itself moving the other one because the cable of
-                // its own came loose.
+                // its own came loose. The answer names the model and its firmware, not the unit: two alike look the same.
                 if (options.Port is null && _mount is { } known && known != firmware)
                 {
                     problems.Add($"The mount on {mount.PortName} ({firmware}) is not the one from before ({known}). To use it, start again.");

@@ -8,6 +8,8 @@
 
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+    <!-- 2.0.221 is the first build that, off Windows, says of a pulled cable that the device is gone. With the ones before
+         it a pulled cable ended the program. -->
     <PackageVersion Include="SharpAstro.Serial" Version="2.0.*" />
     <PackageVersion Include="System.CommandLine" Version="2.0.16" />
   </ItemGroup>

@@ -17,7 +17,7 @@ keep its files together, and run:
 
 ```
 skyfi-forwarder                          # look for the mount on every serial port
-skyfi-forwarder /dev/ttyUSB0             # on this port, at 9600 or 115200 baud, whichever it answers at
+skyfi-forwarder COM3                     # on this port, at 9600 or 115200 baud, whichever it answers at
 skyfi-forwarder COM3 9600                # exactly so, without asking the mount anything first
 ```
 
@@ -29,7 +29,10 @@ skyfi-forwarder COM3 9600                # exactly so, without asking the mount 
 
 What you leave out is found by asking for the mount's firmware version (`:e1`), which moves nothing. Looking on every port
 opens the ports of other devices too, and opening one resets some boards, so **name the port when there is more on this
-computer than the mount**. On Linux, `/dev/serial/by-id/...` keeps naming the same adapter whatever is plugged in when.
+computer than the mount**. On Linux take its name from `/dev/serial/by-id/`, which is the adapter's own. `/dev/ttyUSB0` is only
+the first number that was free: an adapter that was pulled out and put back can be `/dev/ttyUSB1`, and is then not found again.
+Two adapters of one kind that have no serial number share one name there, so take theirs from `/dev/serial/by-path/`, which
+names the socket.
 Give the rate as well for a controller that restarts when its port is opened (an Arduino-based one, say): it is not ready
 to be asked.
 
@@ -40,7 +43,8 @@ on a network you trust, or limit it with `--listen` or a firewall.
 
 ### As a service
 
-`/etc/systemd/system/skyfi-forwarder.service`, with the archive unpacked in `/opt/skyfi-forwarder`:
+`/etc/systemd/system/skyfi-forwarder.service`, with the archive unpacked in `/opt/skyfi-forwarder` and the name of your own
+adapter (`ls /dev/serial/by-id`):
 
 ```ini
 [Unit]
@@ -48,7 +52,7 @@ Description=SkyFi forwarder
 After=network.target
 
 [Service]
-ExecStart=/opt/skyfi-forwarder/skyfi-forwarder /dev/ttyUSB0
+ExecStart=/opt/skyfi-forwarder/skyfi-forwarder /dev/serial/by-id/usb-FTDI_FT232R_USB_UART_A50285BI-if00-port0
 DynamicUser=yes
 SupplementaryGroups=dialout
 Restart=on-failure
@@ -66,7 +70,7 @@ WantedBy=multi-user.target
 | The mount does not answer | The client gets nothing, as from the adapter, and the next command is sent. A late reply that is there by then is dropped, not taken for that command's. After ten silent commands in a row the port is opened again. |
 | A client repeats its last command, which is still under way | It is sent and answered once. |
 | A command waited for more than 2 seconds | It is dropped: a mount must not start to move because its cable was put back. |
-| Another mount is found in place of the one that was lost | It is refused until the forwarder is started again (when no port was named). |
+| Another mount is found in place of the one that was lost, and no port was named | It is refused until the forwarder is started again, if it is another model or has another firmware. Two mounts that are alike in both cannot be told apart, so name the port when there are two. |
 | Something else arrives on the port | It never reaches the mount. The one thing answered here is the SynScan app's question for the WiFi adapter's mode. |
 | The port is taken, or the network fails for good | The program ends with exit code 1, for a service manager to start again. |
 

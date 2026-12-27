@@ -29,6 +29,9 @@ A further flight on the same issue takes a letter, a to e (`SKY2a`).
      nothing. A SkyWatcher mount answers `:e1`; both axes stand (`:f1` and `:f2`: the second digit is even); and both are
      at home (`:j1` and `:j2`: 0x800000, sent as `=000080`, within 10 arcseconds, some 70 steps of an EQ6). A mount that
      was just switched on says that it is at home however it stands, so putting it there is the owner's part.
+- **A leg that moved the mount sends it home before it ends**, also after a test that failed, and makes sure that it is
+  there, as in 3. So every flight starts from the same place. TianWen's driver has `FindHomeAsync` for that. Where the
+  mount does not get there, the leg stops both axes (`:K1`, `:K2`) and says in its report where they stand.
 - **What a change does on a real mount is not known until it was tried on one.** The leg's report says whether it was, on
   which port and with which device, and never says that a change "works" on a mount it was not tried on.
 - `SharpAstro.Serial` comes from nuget.org in a plane, as in CI, since the sibling clone is not beside a worktree. A

@@ -10,7 +10,6 @@ env:
   # Patch component is github.run_number. MAJOR.MINOR lives in the repo-root Directory.Build.props
   # (VersionMajorMinor) and each job reads it back, so it cannot drift from what the binary declares.
   VERSION_REV: ${{ github.run_attempt }}
-  VERSION_HASH: +${{ github.sha }}
   BUILD_CONF: Release
   # The version step CAPTURES a dotnet invocation's stdout, so the SDK's first-run banner must not
   # be able to land in it.
@@ -83,14 +82,18 @@ jobs:
         esac
         echo "VERSION_PREFIX=${MM}.${{ github.run_number }}" >> "$GITHUB_ENV"
     - name: Publish (native AOT)
-      run: dotnet publish src/SkyFi.Forwarder -c $BUILD_CONF -r ${{ matrix.rid }} -o publish -p:Version=${VERSION_PREFIX}${VERSION_REV}${VERSION_HASH} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true
+      # The version is the one of the release and its archives. The SDK adds the commit.
+      run: dotnet publish src/SkyFi.Forwarder -c $BUILD_CONF -r ${{ matrix.rid }} -o publish -p:Version=${VERSION_PREFIX} -p:FileVersion=${VERSION_PREFIX}.${VERSION_REV} -p:ContinuousIntegrationBuild=true
     - name: Smoke test (the binary forwards, on a pseudo-terminal)
       if: runner.os == 'Linux'
       run: python3 tests/smoke.py publish/skyfi-forwarder
-    - name: Smoke test (the binary starts)
+    - name: Smoke test (the binary starts, and says which release it is)
       # win-arm64 is cross-compiled: its runner cannot start it.
-      if: matrix.rid == 'win-x64' || matrix.rid == 'osx-arm64'
-      run: publish/skyfi-forwarder --version
+      if: matrix.rid != 'win-arm64'
+      run: |
+        VERSION="$(publish/skyfi-forwarder --version | tr -d '\r')"
+        echo "$VERSION"
+        [ "$VERSION" = "${VERSION_PREFIX}+${{ github.sha }}" ]
     - name: Archive
       run: |
         cd publish
