@@ -6,11 +6,11 @@
          bump is this one line. 2.0: net10, SharpAstro.Serial, and a forwarder that outlives a silent
          mount, an unplugged cable and a client that goes away. -->
     <VersionMajorMinor>2.0</VersionMajorMinor>
-    <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run><attempt>+<sha>, and
-         the condition lets it win. -->
+    <!-- Local builds get Major.Minor.0; CI passes -p:Version=Major.Minor.<run>, the number of the
+         release, and the condition lets it win. The SDK adds the commit. -->
     <VersionPrefix Condition="'$(VersionPrefix)' == ''">$(VersionMajorMinor).0</VersionPrefix>
-    <!-- Without the run number: no part of an assembly version may be over 65534, and the SDK would take
-         it from the Version CI passes, whose last part is the run number followed by the attempt. -->
+    <!-- Without the run number, which the SDK would take from the Version CI passes: no part of an
+         assembly version may be over 65534. -->
     <AssemblyVersion>$(VersionMajorMinor).0.0</AssemblyVersion>
     <Deterministic>true</Deterministic>
     <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
