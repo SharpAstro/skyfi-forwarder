@@ -91,3 +91,7 @@ The program knows only where a frame of the protocol starts and ends
 ([Sky-Watcher's description](https://inter-static.skywatcher.com/downloads/skywatcher_motor_controller_command_set.pdf)).
 What the frames mean is between the client and the mount. TianWen.Lib, which does know, is used by the end-to-end tests
 only: linked into the program it would make a download of a few megabytes one of 50.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
