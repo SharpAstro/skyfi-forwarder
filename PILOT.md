@@ -79,6 +79,8 @@ dotnet run --project src/SkyFi.Forwarder.EndToEnd -c Release --no-build -- -expl
 - **Merging to `main` publishes a GitHub release**: CI builds the program for Windows, Linux and macOS and puts the
   archives in a release `v<Major.Minor>.<run>`. There is no separate release step, so what lands on main ships. There is
   no NuGet package.
+- **The release does not wait for the macOS archive**, which is added when its build ends. When GitHub has no Mac free
+  within 15 minutes, it cancels `publish-mac`, and the archive is missing until `gh run rerun <run id> --failed`.
 - `VersionMajorMinor` in the root `Directory.Build.props` is the only place the version is written. Something new is a
   minor. A break (an argument, an option, what a client gets) is a major.
 

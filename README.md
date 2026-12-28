@@ -23,8 +23,8 @@ never starts the Windows ARM one. Version 2 has not been on a real mount yet, no
 
 ## Use
 
-Take the archive for your computer from the [releases](https://github.com/SharpAstro/skyfi-forwarder/releases), unpack it,
-keep its files together, and run:
+Take the archive for your computer from the [releases](https://github.com/SharpAstro/skyfi-forwarder/releases) (the one for
+macOS can appear there some time after the others), unpack it, keep its files together, and run:
 
 ```
 skyfi-forwarder                          # look for the mount on every serial port
