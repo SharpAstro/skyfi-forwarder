@@ -1,0 +1,45 @@
+Notices for what is linked into skyfi-forwarder
+===============================================
+
+skyfi-forwarder is under the MIT license (LICENSE). It is compiled to native
+code, so the libraries it uses are inside the program, or beside it in the case
+of libSystem.IO.Ports.Native on Linux and macOS. They are under the MIT license
+as well, whose text is below.
+
+  .NET: the runtime and its libraries, System.IO.Ports, and
+  Microsoft.Extensions.Logging.Console with the packages that it needs
+      Copyright (c) .NET Foundation and Contributors. All rights reserved.
+      https://github.com/dotnet/runtime
+
+  System.CommandLine
+      Copyright © .NET Foundation and Contributors. All rights reserved.
+      https://github.com/dotnet/command-line-api
+
+  SharpAstro.Serial
+      Copyright (c) 2026 SharpAstro
+      https://github.com/SharpAstro/Serial.Lib
+
+.NET contains code of others, under licenses of their own. In the archives of a
+release its list of them follows this text.
+
+
+The MIT License (MIT)
+---------------------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

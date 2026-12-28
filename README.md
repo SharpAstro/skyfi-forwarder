@@ -94,4 +94,4 @@ only: linked into the program it would make a download of a few megabytes one of
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) names what is linked into the program.

@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- What is referenced here is linked into the program, so THIRD-PARTY-NOTICES.txt has to name it. -->
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>

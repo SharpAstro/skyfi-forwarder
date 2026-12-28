@@ -99,6 +99,8 @@ jobs:
         cd publish
         rm -rf *.pdb *.dbg *.dSYM
         cp ../README.md ../LICENSE .
+        # .NET is linked in, and its list of the code of others in it changes with its patches: take the one it was built with.
+        cat ../THIRD-PARTY-NOTICES.txt ~/.nuget/packages/microsoft.dotnet.ilcompiler/*/THIRD-PARTY-NOTICES.TXT | tr -d '\r' > THIRD-PARTY-NOTICES.txt
         if [[ "${{ matrix.rid }}" == win-* ]]; then
           7z a "../skyfi-forwarder-${VERSION_PREFIX}-${{ matrix.rid }}.zip" .
         else
