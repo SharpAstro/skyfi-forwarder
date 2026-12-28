@@ -5,10 +5,20 @@ SkyFi forwarder
 
 Makes a Sky-Watcher mount on a serial cable reachable over the network, as a SynScan WiFi adapter (SkyFi) does. It takes
 the commands that arrive on UDP port 11880, hands them to the mount one at a time, and sends each reply to whoever asked.
-It is one small native program with no runtime to install, made to be left running on a Raspberry Pi at the mount.
-
-It works with whatever talks to a SynScan WiFi adapter: the SynScan app, EQMOD and INDI over UDP, or
+It is for whatever talks to such an adapter: the SynScan app, EQMOD and INDI over UDP, or
 [TianWen](https://github.com/SharpAstro/tianwen). Give the client the address of the computer this runs on.
+
+- **It finds the mount by itself**, on whichever serial port that is, at 9600 or 115200 baud.
+- **It carries on after trouble**: a mount that is off or does not answer, a cable that is pulled, a client that goes away.
+  [What happens then](#when-something-goes-wrong).
+- **It keeps stray and late commands from the mount.** Only what has the form of a mount command reaches it, and one that
+  waited for more than 2 seconds is dropped, so the mount does not start to move because its cable was put back.
+- **There is nothing to install.** It is one native program of about 4 MB, made to be left running on a small computer at the
+  mount. There are builds for Windows (x64, ARM), 64-bit Linux (x64, ARM) from Debian 12, Raspberry Pi OS 12 or Ubuntu 22.04
+  on, and macOS 12 or later (Apple silicon).
+
+**How far it is tested:** every change is, with TianWen's driver as the client and a simulated mount. Version 2 has not been
+on a real mount yet, nor been tried with the SynScan app, EQMOD or INDI.
 
 ## Use
 
@@ -73,6 +83,11 @@ WantedBy=multi-user.target
 | Another mount is found in place of the one that was lost, and no port was named | It is refused until the forwarder is started again, if it is another model or has another firmware. Two mounts that are alike in both cannot be told apart, so name the port when there are two. |
 | Something else arrives on the port | It never reaches the mount. The one thing answered here is the SynScan app's question for the WiFi adapter's mode. |
 | The port is taken, or the network fails for good | The program ends with exit code 1, for a service manager to start again. |
+
+## Since version 1
+
+The arguments are the same. Version 1 took the first serial port when it was given none, hung or ended when the mount did not
+answer or its cable was pulled, and passed on to the mount whatever arrived.
 
 ## Build and test
 
