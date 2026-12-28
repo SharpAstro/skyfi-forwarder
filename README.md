@@ -13,12 +13,13 @@ It is for whatever talks to such an adapter: the SynScan app, EQMOD and INDI ove
   [What happens then](#when-something-goes-wrong).
 - **It keeps stray and late commands from the mount.** Only what has the form of a mount command reaches it, and one that
   waited for more than 2 seconds is dropped, so the mount does not start to move because its cable was put back.
-- **There is nothing to install.** It is one native program of about 4 MB, made to be left running on a small computer at the
-  mount. There are builds for Windows (x64, ARM), 64-bit Linux (x64, ARM) from Debian 12, Raspberry Pi OS 12 or Ubuntu 22.04
-  on, and macOS 12 or later (Apple silicon).
+- **There is nothing to install.** It is a native program of about 4 MB (on Linux and macOS with a small library beside it),
+  made to be left running on a small computer at the mount. There are builds for Windows (x64, ARM), 64-bit Linux (x64, ARM)
+  from Debian 12, Raspberry Pi OS 12 or Ubuntu 22.04 on, and macOS 12 or later (Apple silicon).
 
-**How far it is tested:** every change is, with TianWen's driver as the client and a simulated mount. Version 2 has not been
-on a real mount yet, nor been tried with the SynScan app, EQMOD or INDI.
+**How far it is tested:** every change is, with TianWen's driver as the client and a simulated mount. Of the builds, CI runs
+only the Linux ones on a serial port, a pseudo-terminal. It asks the Windows x64 and macOS ones no more than their version, and
+never starts the Windows ARM one. Version 2 has not been on a real mount yet, nor been tried with the SynScan app, EQMOD or INDI.
 
 ## Use
 
