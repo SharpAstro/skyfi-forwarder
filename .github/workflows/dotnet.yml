@@ -98,7 +98,7 @@ jobs:
       run: |
         cd publish
         rm -rf *.pdb *.dbg *.dSYM
-        cp ../README.md .
+        cp ../README.md ../LICENSE .
         if [[ "${{ matrix.rid }}" == win-* ]]; then
           7z a "../skyfi-forwarder-${VERSION_PREFIX}-${{ matrix.rid }}.zip" .
         else
